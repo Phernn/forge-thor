@@ -61,6 +61,24 @@ public final class SecondaryDisplay {
         return s == null ? 0 : s.getHeight();
     }
 
+    /**
+     * Content of the secondary display that the controller can be switched to (SELECT) while a menu is on the main
+     * display, e.g. the settings panel. While it has the focus it gets the controller keys instead of the main display.
+     */
+    public interface ControllerTarget {
+        boolean hasControllerFocus();
+        void setControllerFocus(boolean focus);
+        /** A libGDX key code from the controller (see Forge.PadButton); returns true if it was used. */
+        boolean controllerKey(int key);
+        /** Debug (test tools): what the controller is on. */
+        String describeControllerState();
+    }
+
+    /** The content of the secondary display if the controller can be switched to it right now, otherwise null. */
+    public static ControllerTarget getControllerTarget() {
+        return isActive() && lastRoot instanceof ControllerTarget ? (ControllerTarget) lastRoot : null;
+    }
+
     /** The container currently shown on the secondary display (for input hit-testing), or null. */
     public static FContainer getCurrentRoot() {
         return lastRoot;

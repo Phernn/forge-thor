@@ -43,7 +43,22 @@ import java.util.*;
 
 public class SettingsPage extends TabPage<SettingsScreen> {
     private final FTextField txtSearch = add(new FTextField());
-    private final FGroupList<Setting> lstSettings = add(new FGroupList<>());
+    //the same settings by group, for the second-screen settings panel (see SecondarySettingsPanel)
+    private final List<String> groupNames = new ArrayList<>();
+    private final List<List<Setting>> groupItems = new ArrayList<>();
+    private final FGroupList<Setting> lstSettings = add(new FGroupList<Setting>() {
+        @Override
+        public void addGroup(String groupName) {
+            super.addGroup(groupName);
+            groupNames.add(groupName);
+            groupItems.add(new ArrayList<>());
+        }
+        @Override
+        public void addItem(Setting item, int groupIndex) {
+            super.addItem(item, groupIndex);
+            groupItems.get(Math.min(groupIndex, groupItems.size() - 1)).add(item);
+        }
+    });
     private final CustomSelectSetting settingSkins;
     private final CustomSelectSetting settingCJKFonts;
 
@@ -928,7 +943,15 @@ public class SettingsPage extends TabPage<SettingsScreen> {
         lstSettings.setBounds(0, searchHeight, width, height - searchHeight);
     }
 
-    private abstract class Setting {
+    List<String> getGroupNames() {
+        return groupNames;
+    }
+
+    List<Setting> getGroupItems(int groupIndex) {
+        return groupItems.get(groupIndex);
+    }
+
+    abstract class Setting {
         protected String label;
         protected String description;
         protected IPreferences.IPref pref;
@@ -944,7 +967,7 @@ public class SettingsPage extends TabPage<SettingsScreen> {
         public boolean isEnabled() { return true; }
     }
 
-    private class BooleanSetting extends Setting {
+    class BooleanSetting extends Setting {
         public BooleanSetting(FPref pref0, String label0, String description0) {
             super(pref0, label0, description0);
         }
@@ -974,7 +997,7 @@ public class SettingsPage extends TabPage<SettingsScreen> {
         }
     }
 
-    private class CustomSelectSetting extends Setting {
+    class CustomSelectSetting extends Setting {
         private final List<String> options = new ArrayList<>();
 
         public CustomSelectSetting(IPreferences.IPref pref0, String label0, String description0, String[] options0) {
@@ -1019,8 +1042,26 @@ public class SettingsPage extends TabPage<SettingsScreen> {
             }
         }
 
+        List<String> getOptions() {
+            return options;
+        }
+
+        /** The current value as it is shown in the list of options. */
+        String getDisplayValue() {
+            if (pref instanceof FPref) {
+                return FModel.getPreferences().getPref((FPref) pref);
+            }
+            if (pref instanceof ForgeNetPreferences.FNetPref) {
+                return FModel.getNetPreferences().getPref((ForgeNetPreferences.FNetPref) pref);
+            }
+            return "";
+        }
+
         @Override
         public void select() {
+            if (SecondarySettingsPanel.showPickerFor(this)) {
+                return; //chosen on the second screen, in its own list of options
+            }
             Forge.openScreen(new CustomSelectScreen());
         }
 
@@ -1128,6 +1169,11 @@ public class SettingsPage extends TabPage<SettingsScreen> {
             }
         }
 
+
+        @Override
+        String getDisplayValue() {
+            return backingToLocalizedMap.get(super.getDisplayValue());
+        }
 
         @Override
         public void drawPrefValue(Graphics g, FSkinFont font, FSkinColor color,

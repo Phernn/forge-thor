@@ -18,6 +18,7 @@ import forge.assets.FSkinTexture;
 import forge.gui.GuiBase;
 import forge.menu.FPopupMenu;
 import forge.screens.home.HomeScreen;
+import forge.screens.settings.SecondarySettingsPanel;
 import forge.screens.settings.SettingsScreen;
 import forge.toolbox.FContainer;
 import forge.toolbox.FDisplayObject;
@@ -408,6 +409,9 @@ public abstract class FScreen extends FContainer {
      * Content for the secondary (bottom) display of a dual-screen device, or null to show the idle panel.
      */
     public FContainer getSecondaryRoot() {
+        if (this == HomeScreen.instance || getLandscapeBackdropScreen() == HomeScreen.instance) {
+            return SecondarySettingsPanel.get(); //main menu and the lobby screens shown next to it: settings
+        }
         return null;
     }
 

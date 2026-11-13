@@ -39,7 +39,22 @@ import forge.util.LogExporter;
 import org.apache.commons.lang3.tuple.Pair;
 
 public class FilesPage extends TabPage<SettingsScreen> {
-    private final FGroupList<FilesItem> lstItems = add(new FGroupList<>());
+    //the same items by group, for the second-screen settings panel (see SecondarySettingsPanel)
+    private final List<String> groupNames = new ArrayList<>();
+    private final List<List<FilesItem>> groupItems = new ArrayList<>();
+    private final FGroupList<FilesItem> lstItems = add(new FGroupList<FilesItem>() {
+        @Override
+        public void addGroup(String groupName) {
+            super.addGroup(groupName);
+            groupNames.add(groupName);
+            groupItems.add(new ArrayList<>());
+        }
+        @Override
+        public void addItem(FilesItem item, int groupIndex) {
+            super.addItem(item, groupIndex);
+            groupItems.get(Math.min(groupIndex, groupItems.size() - 1)).add(item);
+        }
+    });
     private static final AtomicBoolean auditRunning = new AtomicBoolean(false);
 
     protected FilesPage() {
@@ -270,7 +285,15 @@ public class FilesPage extends TabPage<SettingsScreen> {
         }));
     }
 
-    private abstract class FilesItem {
+    List<String> getGroupNames() {
+        return groupNames;
+    }
+
+    List<FilesItem> getGroupItems(int groupIndex) {
+        return groupItems.get(groupIndex);
+    }
+
+    abstract class FilesItem {
         protected String label;
         protected String description;
 

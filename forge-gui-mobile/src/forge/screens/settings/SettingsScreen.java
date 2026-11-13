@@ -7,6 +7,7 @@ import forge.assets.FSkinFont;
 import forge.screens.FScreen;
 import forge.screens.TabPageScreen;
 import forge.screens.home.HomeScreen;
+import forge.toolbox.FContainer;
 import forge.util.Utils;
 
 public class SettingsScreen extends TabPageScreen<SettingsScreen> {
@@ -47,6 +48,25 @@ public class SettingsScreen extends TabPageScreen<SettingsScreen> {
 
     public static SettingsScreen getSettingsScreen() {
         return settingsScreen;
+    }
+
+    /** The settings page, created if needed; the second-screen settings panel shows the same settings. */
+    static SettingsPage getSharedSettingsPage() {
+        if (settingsScreen == null) {
+            settingsScreen = new SettingsScreen();
+        }
+        return settingsScreen.settingsPage;
+    }
+
+    /** The files page (backup, downloads, storage locations), created if needed. */
+    static FilesPage getSharedFilesPage() {
+        getSharedSettingsPage();
+        return (FilesPage) settingsScreen.tabPages.get(1);
+    }
+
+    @Override
+    public FContainer getSecondaryRoot() {
+        return null; //the settings are already on the main screen
     }
 
     @SuppressWarnings("unchecked")

@@ -1844,6 +1844,10 @@ public class Forge implements ApplicationListener {
         if (container instanceof MatchScreen) {
             return ((MatchScreen) container).describeControllerState() + '\n' + ControllerFocus.describe(container);
         }
+        SecondaryDisplay.ControllerTarget second = container == currentScreen ? SecondaryDisplay.getControllerTarget() : null;
+        if (second != null && second.hasControllerFocus()) {
+            return second.describeControllerState();
+        }
         return container == null ? "no target" : ControllerFocus.describe(container);
     }
 
@@ -1854,6 +1858,23 @@ public class Forge implements ApplicationListener {
             return;
         }
         boolean inMatch = currentScreen instanceof MatchScreen;
+        //dual-screen: SELECT moves the controller between the main display and the panel on the second one (settings)
+        SecondaryDisplay.ControllerTarget second = container == currentScreen ? SecondaryDisplay.getControllerTarget() : null;
+        if (second != null) {
+            if (key == Keys.BUTTON_SELECT) {
+                second.setControllerFocus(!second.hasControllerFocus());
+                ControllerFocus.reset();
+                Gdx.graphics.requestRendering();
+                return;
+            }
+            if (second.hasControllerFocus()) {
+                if (!second.controllerKey(key) && key == Keys.BUTTON_B) {
+                    second.setControllerFocus(false); //B: back to the main display
+                }
+                Gdx.graphics.requestRendering();
+                return;
+            }
+        }
         if (key == Keys.BUTTON_START && !inMatch) {
             showMenu();
             return;

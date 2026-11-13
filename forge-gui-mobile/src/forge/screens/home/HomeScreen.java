@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.Align;
 
 import forge.Forge;
 import forge.Graphics;
+import forge.SecondaryDisplay;
 import forge.assets.FImage;
 import forge.assets.FSkin;
 import forge.assets.FSkinColor;
@@ -22,6 +23,7 @@ import forge.screens.achievements.AchievementsScreen;
 import forge.screens.online.OnlineMenu.OnlineScreen;
 import forge.screens.planarconquest.ConquestMenu;
 import forge.screens.quest.QuestMenu;
+import forge.screens.settings.SecondarySettingsPanel;
 import forge.screens.settings.SettingsScreen;
 import forge.toolbox.FButton;
 import forge.toolbox.FEvent.FEventHandler;
@@ -63,6 +65,7 @@ public class HomeScreen extends FScreen {
     private final ButtonScroller buttonScroller = add(new ButtonScroller());
     private final List<MenuButton> buttons = new ArrayList<>();
     private int activeButtonIndex, baseButtonCount;
+    private MenuButton btnSettings;
     private FDeckChooser deckManager;
     private boolean QuestCommander = false;
     private String QuestWorld = "";
@@ -112,6 +115,7 @@ public class HomeScreen extends FScreen {
             Forge.lastButtonIndex = activeButtonIndex;
             SettingsScreen.show(true);
         });
+        btnSettings = buttons.get(buttons.size() - 1);
         addButton("Replays", e -> ReplayLauncher.chooseAndPlay());
         addButton(Forge.getLocalizer().getMessage("lblHelp"), e -> FThreads.invokeInEdtLater(() -> {
             try {
@@ -200,13 +204,33 @@ public class HomeScreen extends FScreen {
         buttonScroller.scrollIntoView(buttons.get(index));
     }
 
+    //dual-screen: the settings are on the second screen while the menu is shown, so the menu needs no entry for them
+    private void updateSettingsButton() {
+        boolean show = !SecondaryDisplay.isEnabled() || SecondarySettingsPanel.get() == null;
+        if (btnSettings.isVisible() != show) {
+            btnSettings.setVisible(show);
+            revalidate(true);
+            buttonScroller.revalidate(true);
+        }
+    }
+
+    private int visibleButtonCount() {
+        int count = 0;
+        for (MenuButton button : buttons) {
+            if (button.isVisible()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     @Override
     protected void doLayout(float startY, float width, float height) {
         float buttonWidth = width - 2 * PADDING;
         float buttonHeight = buttons.get(0).getFont().getCapHeight() * 3.5f;
         float x = PADDING;
         float dy = buttonHeight + PADDING;
-        float y = height - buttons.size() * dy;
+        float y = height - visibleButtonCount() * dy;
 
         buttonScroller.buttonHeight = buttonHeight;
         buttonScroller.padding = PADDING;
@@ -247,6 +271,7 @@ public class HomeScreen extends FScreen {
 
     @Override
     protected void drawBackground(Graphics g) {
+        updateSettingsButton();
         super.drawBackground(g);
 
         //handle drawing main menu background for Landscape mode
@@ -313,6 +338,9 @@ public class HomeScreen extends FScreen {
             float y = 0;
             float dy = buttonHeight + padding;
             for (MenuButton button : buttons) {
+                if (!button.isVisible()) {
+                    continue;
+                }
                 button.setBounds(0, y, visibleWidth, buttonHeight);
                 y += dy;
             }

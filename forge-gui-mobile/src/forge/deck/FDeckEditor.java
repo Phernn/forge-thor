@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 import forge.Forge;
+import forge.SecondaryDisplay;
 import forge.Forge.KeyInputAdapter;
 import forge.Graphics;
 import forge.assets.*;
@@ -1040,6 +1041,20 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
                 });
     }
 
+    //dual-screen: the selected card with add / remove buttons on the second display
+    private FDeckEditorSecondPanel secondPanel;
+
+    @Override
+    public FContainer getSecondaryRoot() {
+        if (!SecondaryDisplay.isEnabled()) {
+            return null;
+        }
+        if (secondPanel == null) {
+            secondPanel = new FDeckEditorSecondPanel(this);
+        }
+        return secondPanel;
+    }
+
     @Override
     public boolean keyDown(int keyCode) {
         try {
@@ -1071,6 +1086,12 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
             case Keys.BUTTON_R1:
                 controllerCycleTabs(1);
                 return true;
+            case Keys.BUTTON_X: //dual-screen: one more copy of the card shown on the second display
+                if (SecondaryDisplay.isEnabled() && secondPanel != null) {
+                    secondPanel.addToDeck();
+                    return true;
+                }
+                break;
             case Keys.F5:
                 revalidate();
                 break;

@@ -324,6 +324,9 @@ public class MatchScreen extends FScreen {
             }
             sb.append(']');
         }
+        if (bottomPlayerPanel != null && bottomPlayerPanel.getHandTab() != null) {
+            sb.append(" hand=").append(bottomPlayerPanel.getHandTab().getDisplayArea().describeSelection());
+        }
         sb.append(" command=").append(commandFocus != null);
         if (panel != null) {
             VZoneDisplay cmd = panel.getVisibleCommandDisplay();
@@ -2198,7 +2201,8 @@ public class MatchScreen extends FScreen {
     public static void setPotentialListener(List<FDisplayObject> listener) {
         if (potentialListener != null)
             for (FDisplayObject f : potentialListener)
-                f.setHovered(false);
+                if (listener == null || !listener.contains(f)) //re-highlighting the same card (end of a row) must keep it lit
+                    f.setHovered(false);
         potentialListener = listener;
     }
 

@@ -5,7 +5,10 @@ import forge.screens.match.MatchScreen;
 import forge.toolbox.FDisplayObject;
 import forge.toolbox.FScrollPane;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 
 public abstract class VDisplayArea extends FScrollPane {
     private FDisplayObject selectedChild;
@@ -68,45 +71,62 @@ public abstract class VDisplayArea extends FScrollPane {
     public abstract int getCount();
     public abstract void update();
     public void setNextSelected(int val) {
-        if (getChildCount() < 1) {
-            selectedIndex = -1;
-            return;
-        }
-        if (selectedIndex == -1) {
-            selectedIndex++;
-            if (selectedChild != null)
-                selectedChild.setHovered(false);
-            selectedChild = getChildAt(selectedIndex);
-            selectedChild.setHovered(true);
-            scrollIntoView(selectedChild);
-            MatchScreen.setPotentialListener(Arrays.asList(selectedChild));
-            return;
-        }
-        if (selectedIndex+val < getChildCount()) {
-            selectedIndex+=val;
-            if (selectedChild != null)
-                selectedChild.setHovered(false);
-            selectedChild = getChildAt(selectedIndex);
-            selectedChild.setHovered(true);
-            scrollIntoView(selectedChild);
-            MatchScreen.setPotentialListener(Arrays.asList(selectedChild));
-        }
+        moveSelection(val);
     }
     public void setPreviousSelected(int val) {
+        moveSelection(-val);
+    }
+
+    /**
+     * Moves the controller highlight by {@code delta} cards in the order they appear on screen (top to bottom, then
+     * left to right). Steps by position rather than child index: the child list can end up in a different order
+     * than the cards are drawn in, and then the highlight jumped over cards.
+     */
+    private void moveSelection(int delta) {
         if (getChildCount() < 1) {
             selectedIndex = -1;
             return;
         }
-        if (selectedIndex-val > -1) {
-            selectedIndex-=val;
-            if (selectedChild != null)
-                selectedChild.setHovered(false);
-            selectedChild = getChildAt(selectedIndex);
-            selectedChild.setHovered(true);
-            scrollIntoView(selectedChild);
-            MatchScreen.setPotentialListener(Arrays.asList(selectedChild));
+        refreshSelectedChild();
+        List<FDisplayObject> order = new ArrayList<>();
+        for (FDisplayObject child : getChildren()) {
+            order.add(child);
         }
+        order.sort(Comparator.comparingDouble(FDisplayObject::getTop).thenComparingDouble(FDisplayObject::getLeft));
+        int pos = selectedChild == null ? -1 : order.indexOf(selectedChild);
+        int target;
+        if (pos < 0) {
+            if (delta < 0) {
+                return; //nothing highlighted yet: only moving forward starts at the first card
+            }
+            target = 0;
+        } else {
+            target = pos + delta;
+            if (target < 0 || target >= order.size()) {
+                return; //at the end: stay on the current card
+            }
+        }
+        FDisplayObject next = order.get(target);
+        if (selectedChild != null && selectedChild != next) {
+            selectedChild.setHovered(false);
+        }
+        selectedChild = next;
+        selectedIndex = indexOfChild(this, next);
+        next.setHovered(true);
+        scrollIntoView(next);
+        MatchScreen.setPotentialListener(Arrays.asList(next));
     }
+    /** Debug (test tools): the controller index and the cards in child order with their x positions. */
+    public String describeSelection() {
+        StringBuilder sb = new StringBuilder("index=").append(selectedIndex).append(" [");
+        for (int i = 0; i < getChildCount(); i++) {
+            FDisplayObject c = getChildAt(i);
+            sb.append(c instanceof VCardDisplayArea.CardAreaPanel p ? p.getCard().toString() : c.getClass().getSimpleName())
+                    .append('@').append((int) c.getLeft()).append(c == selectedChild ? "*" : "").append(", ");
+        }
+        return sb.append(']').toString();
+    }
+
     /** Highlights the current card for controller navigation (the first one if none was selected yet). */
     public void selectCurrent() {
         if (selectedChild != null && selectedIndex >= 0 && selectedIndex < getChildCount() && getChildAt(selectedIndex) == selectedChild) {

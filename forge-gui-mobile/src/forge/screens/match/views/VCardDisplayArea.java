@@ -192,8 +192,9 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         //with a gamepad cards don't grow on hover, so outline the card the controller is on (drawn after all cards so
         //overlapping neighbours don't cover it)
         if (Forge.hasGamepad() && Forge.lastInputWasController()) {
-            for (CardAreaPanel panel : cardPanels.get()) {
-                if (panel.isHovered()) {
+            //children, not cardPanels: cardPanels only holds the first card of each pile, and the controller can be on a stacked one
+            for (int i = 0; i < getChildCount(); i++) {
+                if (getChildAt(i) instanceof CardAreaPanel panel && panel.isHovered()) {
                     Rectangle r = cardBounds(panel);
                     ControllerFocus.drawRing(g, r.x, r.y, r.width, r.height);
                     break;

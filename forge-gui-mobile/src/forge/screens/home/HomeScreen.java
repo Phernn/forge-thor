@@ -17,6 +17,7 @@ import forge.assets.FSkinImage;
 import forge.deck.FDeckChooser;
 import forge.game.GameType;
 import forge.gamemodes.replay.ReplayLauncher;
+import forge.gamemodes.tutorial.HowToPlay;
 import forge.gui.FThreads;
 import forge.screens.FScreen;
 import forge.screens.achievements.AchievementsScreen;
@@ -116,6 +117,7 @@ public class HomeScreen extends FScreen {
             SettingsScreen.show(true);
         });
         btnSettings = buttons.get(buttons.size() - 1);
+        addButton(Forge.getLocalizer().getMessage("lblHowToPlay"), e -> HowToPlay.chooseAndStart());
         addButton("Replays", e -> ReplayLauncher.chooseAndPlay());
         addButton(Forge.getLocalizer().getMessage("lblHelp"), e -> FThreads.invokeInEdtLater(() -> {
             try {

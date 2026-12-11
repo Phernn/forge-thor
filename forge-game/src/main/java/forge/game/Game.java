@@ -448,7 +448,9 @@ public class Game {
         final boolean directionIrrelevant = ingamePlayers.size() <= 2 && ingamePlayers.contains(p);
         final PlayerCollection players = new PlayerCollection(
                 directionIrrelevant ? ingamePlayers : getPlayersInTurnOrder());
-
+        if (!players.contains(p)) {
+            p = getNextPlayerAfter(p);
+        }
         int i = players.indexOf(p);
         Collections.rotate(players, -i);
         return players;
@@ -1078,7 +1080,8 @@ public class Game {
         // CR 901.10 When a player leaves the game, all objects owned by that player except abilities
         // from phenomena leave the game. (See rule 800.4a.) If that includes a face-up plane card
         // or phenomenon card, the planar controller turns the top card of his or her planar deck face up
-        if (planarOwnerLost) {
+        // Rogue Commander battles end on their fixed plane.
+        if (planarOwnerLost && rules.getGameType() != GameType.RogueCommander) {
             Player planarController = getPhaseHandler().getPlayerTurn();
             if (planarController.equals(p)) {
                 planarController = getNextPlayerAfter(p);

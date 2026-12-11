@@ -302,9 +302,10 @@ public class ThorSecondaryScreen implements ISecondaryScreen {
         @Override
         protected void onCreate(Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
-            //keep input focus (controller/keys) on the main display; touches still arrive here
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            //focusable on purpose: Android moves key focus to the last touched display, so after a tap down here the
+            //controller's buttons go to this display's focused window. This window takes them and hands them to the
+            //game (dispatchKeyEvent below); if it refused focus they would go to whatever app is behind it.
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     | WindowManager.LayoutParams.FLAG_FULLSCREEN);
             SurfaceView view = new SurfaceView(getContext());
             view.setBackgroundColor(Color.TRANSPARENT);
@@ -373,7 +374,7 @@ public class ThorSecondaryScreen implements ISecondaryScreen {
             }
         }
 
-        //if this window gets key focus anyway (some devices focus the last touched display), hand keys to the game
+        //keys and controller sticks/d-pad that arrive here (after a touch on this display) belong to the game
         @Override
         public boolean dispatchKeyEvent(KeyEvent event) {
             return activity.dispatchKeyEvent(event);
